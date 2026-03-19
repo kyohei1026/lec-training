@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ランキング発表 | TikTok Shop 研修</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #010101; color: #fff;
+    font-family: 'Helvetica Neue', 'Arial', 'Hiragino Sans', 'Meiryo', sans-serif;
+    min-height: 100vh; padding-bottom: 3rem;
+  }
+
+  /* ── Header ── */
+  .header {
+    background: linear-gradient(135deg, #010101, #1a1a1a);
+    border-bottom: 2px solid #EE1D52;
+    padding: 1.2rem 1rem; text-align: center;
+  }
+  .header .sub { font-size: 0.75rem; letter-spacing: 3px; color: #EE1D52; font-weight: 700; text-transform: uppercase; }
+  .header h1 {
+    font-size: 1.6rem; font-weight: 900; margin-top: 0.3rem;
+    background: linear-gradient(90deg, #EE1D52, #ff6b9d, #69C9D0);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  }
+
+  /* ── Setup screen ── */
+  .setup-screen { padding: 2rem 1rem; max-width: 500px; margin: 0 auto; }
+  .setup-screen h2 { font-size: 1.1rem; font-weight: 900; color: #69C9D0; margin-bottom: 0.5rem; }
+  .setup-screen p { font-size: 0.85rem; color: #777; margin-bottom: 1.2rem; line-height: 1.6; }
+  .url-input {
+    width: 100%; background: #1a1a1a; border: 1.5px solid #333; border-radius: 8px;
+    padding: 0.8rem; color: #fff; font-size: 0.85rem; font-family: inherit; outline: none;
+    margin-bottom: 0.8rem; transition: border-color 0.2s;
+  }
+  .url-input:focus { border-color: #69C9D0; }
+  .load-btn {
+    width: 100%; background: linear-gradient(135deg, #EE1D52, #CC0033);
+    border: none; border-radius: 10px; padding: 0.9rem;
+    color: #fff; font-size: 1rem; font-weight: 900; cursor: pointer;
+    box-shadow: 0 4px 16px rgba(238,29,82,0.35);
+  }
+
+  /* ── Loading ── */
+  .loading-screen {
+    display: none; align-items: center; justify-content: center;
+    flex-direction: column; gap: 1rem; padding: 4rem 1rem; text-align: center;
+  }
+  .loading-screen.show { display: flex; }
+  .spinner {
+    width: 52px; height: 52px;
+    border: 4px solid #222; border-top-color: #69C9D0;
+    border-radius: 50%; animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-screen p { color: #69C9D0; font-weight: 700; }
+
+  /* ── Error ── */
+  .error-screen {
+    display: none; padding: 2rem 1rem; text-align: center; max-width: 480px; margin: 0 auto;
+  }
+  .error-screen.show { display: block; }
+  .error-box {
+    background: #1a0a0a; border: 1px solid #EE1D52;
+    border-radius: 12px; padding: 1.5rem;
+  }
+  .error-box p { color: #aaa; font-size: 0.88rem; line-height: 1.7; }
+  .error-box strong { color: #EE1D52; }
+  .retry-btn {
+    margin-top: 1rem; background: #1a1a1a; border: 1px solid #333;
+    border-radius: 8px; padding: 0.6rem 1.5rem;
+    color: #fff; font-size: 0.9rem; cursor: pointer;
+  }
+
+  /* ── Main ranking ── */
+  .ranking-screen { display: none; }
+  .ranking-screen.show { display: block; }
+
+  /* control bar */
+  .ctrl-bar {
+    display: flex; align-items: center; gap: 0.7rem;
+    padding: 0.8rem 1rem; border-bottom: 1px solid #1a1a1a;
+    flex-wrap: wrap;
+  }
+  .ctrl-bar .count { font-size: 0.8rem; color: #555; flex: 1; }
+  .refresh-btn {
+    background: #1a1a1a; border: 1px solid #333; border-radius: 8px;
+    padding: 0.45rem 0.9rem; color: #69C9D0; font-size: 0.82rem; cursor: pointer; font-weight: 700;
+  }
+  .reset-btn {
+    background: transparent; border: 1px solid #333; border-radius: 8px;
+    padding: 0.45rem 0.9rem; color: #555; font-size: 0.78rem; cursor: pointer;
+  }
+
+  /* ── Podium (top 3) ── */
+  .podium-section { padding: 1.5rem 1rem 0.5rem; max-width: 600px; margin: 0 auto; }
+  .podium-section h2 {
+    text-align: center; font-size: 0.7rem; letter-spacing: 3px; color: #555;
+    text-transform: uppercase; margin-bottom: 1.2rem;
+  }
+  .podium { display: flex; align-items: flex-end; justify-content: center; gap: 0.6rem; }
+  .podium-item { flex: 1; max-width: 160px; text-align: center; }
+  .podium-crown { font-size: 1.3rem; margin-bottom: 0.3rem; }
+  .podium-card {
+    border-radius: 12px 12px 0 0; padding: 1rem 0.5rem;
+    background: #1a1a1a; border: 2px solid #222;
+    position: relative; cursor: pointer; transition: border-color 0.2s;
+  }
+  .podium-card:hover { border-color: #444; }
+  .podium-item.rank1 .podium-card {
+    background: linear-gradient(135deg, #1a1500, #2a2000);
+    border-color: #FFD700;
+    box-shadow: 0 0 20px rgba(255,215,0,0.2);
+  }
+  .podium-item.rank2 .podium-card { border-color: #C0C0C0; }
+  .podium-item.rank3 .podium-card { border-color: #CD7F32; }
+  .podium-rank {
+    font-size: 1.8rem; font-weight: 900; line-height: 1;
+    margin-bottom: 0.4rem;
+  }
+  .rank1 .podium-rank { color: #FFD700; }
+  .rank2 .podium-rank { color: #C0C0C0; }
+  .rank3 .podium-rank { color: #CD7F32; }
+  .podium-name {
+    font-size: 0.9rem; font-weight: 900; color: #fff;
+    margin-bottom: 0.3rem; word-break: break-all;
+  }
+  .podium-score { font-size: 1.3rem; font-weight: 900; color: #EE1D52; }
+  .podium-score .pts { font-size: 0.7rem; color: #555; font-weight: 400; }
+  .podium-base {
+    height: 8px; border-radius: 0 0 4px 4px;
+  }
+  .rank1 .podium-base { background: #FFD700; height: 12px; }
+  .rank2 .podium-base { background: #C0C0C0; height: 8px; }
+  .rank3 .podium-base { background: #CD7F32; height: 6px; }
+
+  /* ── Full ranking list ── */
+  .list-section { padding: 1rem; max-width: 600px; margin: 0 auto; }
+  .list-section h2 {
+    font-size: 0.7rem; letter-spacing: 3px; color: #444;
+    text-transform: uppercase; margin-bottom: 0.8rem;
+  }
+  .rank-card {
+    background: #111; border-radius: 12px; margin-bottom: 0.7rem;
+    border: 1px solid #1e1e1e; overflow: hidden; transition: border-color 0.2s;
+  }
+  .rank-card:hover { border-color: #333; }
+  .rank-header {
+    display: flex; align-items: center; gap: 0.8rem;
+    padding: 0.9rem 1rem; cursor: pointer;
+  }
+  .rank-num { font-size: 1.1rem; font-weight: 900; color: #444; min-width: 1.8rem; text-align: center; }
+  .rank-num.top1 { color: #FFD700; }
+  .rank-num.top2 { color: #C0C0C0; }
+  .rank-num.top3 { color: #CD7F32; }
+  .rank-name { flex: 1; font-size: 0.95rem; font-weight: 700; }
+  .rank-total { font-size: 1.1rem; font-weight: 900; color: #EE1D52; white-space: nowrap; }
+  .rank-total .pts { font-size: 0.7rem; color: #555; font-weight: 400; }
+  .rank-toggle { color: #444; font-size: 0.8rem; margin-left: 0.4rem; transition: transform 0.2s; }
+  .rank-toggle.open { transform: rotate(180deg); }
+
+  .rank-detail {
+    display: none; border-top: 1px solid #1e1e1e; padding: 0.8rem 1rem 1rem;
+  }
+  .rank-detail.show { display: block; }
+  .detail-bars { margin-bottom: 0.8rem; }
+  .d-bar-row { margin-bottom: 0.6rem; }
+  .d-bar-meta { display: flex; justify-content: space-between; font-size: 0.78rem; color: #777; margin-bottom: 0.25rem; }
+  .d-bar-track { background: #1e1e1e; border-radius: 3px; height: 6px; overflow: hidden; }
+  .d-bar-fill { height: 100%; border-radius: 3px; }
+  .d-bar-fill.c1 { background: #EE1D52; }
+  .d-bar-fill.c2 { background: #ff9500; }
+  .d-bar-fill.c3 { background: #30D158; }
+  .d-bar-fill.c4 { background: #0A84FF; }
+  .d-bar-fill.c5 { background: #BF5AF2; }
+  .detail-answer {
+    background: #0d0d0d; border-radius: 8px; padding: 0.8rem; margin-top: 0.5rem;
+  }
+  .detail-row { margin-bottom: 0.6rem; }
+  .detail-row:last-child { margin-bottom: 0; }
+  .detail-label { font-size: 0.68rem; letter-spacing: 1px; color: #555; font-weight: 700; text-transform: uppercase; margin-bottom: 0.2rem; }
+  .detail-val { font-size: 0.85rem; color: #ccc; line-height: 1.5; }
+  .detail-val.catchcopy { color: #fff; font-weight: 700; font-size: 0.95rem; }
+  .detail-comment {
+    background: #111; border-left: 3px solid #69C9D0;
+    border-radius: 0 6px 6px 0; padding: 0.6rem 0.8rem; margin-top: 0.7rem;
+  }
+  .detail-comment .lbl { font-size: 0.65rem; letter-spacing: 1px; color: #69C9D0; font-weight: 700; text-transform: uppercase; margin-bottom: 0.2rem; }
+  .detail-comment .txt { font-size: 0.82rem; color: #aaa; line-height: 1.5; }
+
+  /* ── Podium detail ── */
+  .podium-detail {
+    display: none; background: #0d0d0d; border-radius: 0 0 10px 10px;
+    border: 1px solid #1e1e1e; border-top: none;
+    padding: 0.7rem; text-align: left;
+  }
+  .podium-detail.show { display: block; }
+  .podium-detail .detail-label { font-size: 0.62rem; letter-spacing: 1px; color: #555; font-weight: 700; text-transform: uppercase; margin-bottom: 0.15rem; }
+  .podium-detail .detail-val { font-size: 0.78rem; color: #ccc; line-height: 1.4; margin-bottom: 0.5rem; }
+  .podium-detail .detail-val.catchcopy { color: #fff; font-weight: 700; font-size: 0.85rem; }
+  .podium-detail .ai-comment { background: #111; border-left: 3px solid #69C9D0; border-radius: 0 4px 4px 0; padding: 0.4rem 0.6rem; margin-top: 0.2rem; }
+  .podium-detail .ai-comment .lbl { font-size: 0.6rem; letter-spacing: 1px; color: #69C9D0; font-weight: 700; text-transform: uppercase; margin-bottom: 0.15rem; }
+  .podium-detail .ai-comment .txt { font-size: 0.75rem; color: #aaa; line-height: 1.4; }
+
+  /* ── Empty ── */
+  .empty-msg { text-align: center; padding: 3rem 1rem; color: #444; font-size: 0.9rem; }
+</style>
+</head>
+<body>
+
+<!-- ▼ 設定 ------------------------------------------------------------ -->
+<script>
+  const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyls0X5n9fYEBFEwsqoFjnVa5JdcLr1jmMtYZbBx9hcPpA31j5El1A0CPsBM8aRHzUGZg/exec';
+</script>
+<!-- ------------------------------------------------------------------- -->
+
+<div class="header">
+  <div class="sub">TikTok Shop 研修 2026</div>
+  <h1>🏆 ランキング発表</h1>
+</div>
+
+<!-- Setup screen -->
+<div id="setupScreen" class="setup-screen">
+  <h2>Apps Script URL を入力</h2>
+  <p>HTMLファイル内の <code style="color:#69C9D0">APPS_SCRIPT_URL</code> を設定するか、<br>下に直接URLを貼り付けてください。</p>
+  <input type="text" class="url-input" id="urlInput" placeholder="https://script.google.com/macros/s/..." />
+  <button class="load-btn" onclick="startLoad()">📊 ランキングを読み込む</button>
+</div>
+
+<!-- Loading screen -->
+<div class="loading-screen" id="loadingScreen">
+  <div class="spinner"></div>
+  <p>データを取得中...</p>
+</div>
+
+<!-- Error screen -->
+<div class="error-screen" id="errorScreen">
+  <div class="error-box">
+    <p id="errorMsg"><strong>⚠️ 読み込みに失敗しました</strong><br>URLを確認してください。</p>
+    <button class="retry-btn" onclick="backToSetup()">← 戻る</button>
+  </div>
+</div>
+
+<!-- Ranking screen -->
+<div class="ranking-screen" id="rankingScreen">
+  <div class="ctrl-bar">
+    <span class="count" id="countLabel"></span>
+    <button class="refresh-btn" onclick="refreshData()">↻ 更新</button>
+    <button class="reset-btn" onclick="backToSetup()">設定</button>
+  </div>
+  <div id="rankingContent"></div>
+</div>
+
+<script>
+const CRITERIA = [
+  { key: 'キャッチ力',      label: 'キャッチ力',      color: 'c1' },
+  { key: 'ターゲット適合度', label: 'ターゲット適合度', color: 'c2' },
+  { key: '独自性',           label: '独自性',           color: 'c3' },
+  { key: '商品魅力',         label: '商品魅力伝達',     color: 'c4' },
+  { key: 'バズ可能性',       label: 'バズ可能性',       color: 'c5' },
+];
+
+let currentUrl = '';
+
+/* ─── 初期化 ─────────────────────────────────── */
+window.addEventListener('DOMContentLoaded', () => {
+  const saved = APPS_SCRIPT_URL !== 'YOUR_APPS_SCRIPT_URL' ? APPS_SCRIPT_URL : '';
+  if (saved) {
+    document.getElementById('urlInput').value = saved;
+    currentUrl = saved;
+    startLoad();
+  }
+});
+
+/* ─── 画面切り替え ──────────────────────────── */
+function showOnly(id) {
+  ['setupScreen','loadingScreen','errorScreen','rankingScreen']
+    .forEach(s => {
+      const el = document.getElementById(s);
+      if (s === 'loadingScreen') el.classList.toggle('show', s === id);
+      else el.style.display = s === id ? 'block' : 'none';
+    });
+  if (id === 'loadingScreen') {
+    ['setupScreen','errorScreen','rankingScreen'].forEach(s => document.getElementById(s).style.display = 'none');
+  }
+}
+
+function backToSetup() { showOnly('setupScreen'); }
+
+/* ─── データ読み込み ────────────────────────── */
+function startLoad() {
+  const url = document.getElementById('urlInput').value.trim();
+  if (!url) { alert('URLを入力してください。'); return; }
+  currentUrl = url;
+  loadData();
+}
+
+function refreshData() {
+  loadData();
+}
+
+function loadData() {
+  showOnly('loadingScreen');
+  const callbackName = '_rankCb_' + Date.now();
+  const script = document.createElement('script');
+
+  const timer = setTimeout(() => {
+    cleanup();
+    showError('タイムアウトしました。URLを確認してください。');
+  }, 10000);
+
+  function cleanup() {
+    clearTimeout(timer);
+    delete window[callbackName];
+    if (script.parentNode) script.parentNode.removeChild(script);
+  }
+
+  window[callbackName] = (data) => {
+    cleanup();
+    if (data && data.error) { showError(data.error); return; }
+    renderRanking(Array.isArray(data) ? data : []);
+    showOnly('rankingScreen');
+  };
+
+  script.onerror = () => { cleanup(); showError('読み込みに失敗しました。URLとデプロイ設定を確認してください。'); };
+  script.src = currentUrl + '?callback=' + callbackName;
+  document.head.appendChild(script);
+}
+
+function showError(msg) {
+  document.getElementById('errorMsg').innerHTML = `<strong>⚠️ 読み込みに失敗しました</strong><br>${msg}`;
+  showOnly('errorScreen');
+  document.getElementById('errorScreen').classList.add('show');
+  document.getElementById('loadingScreen').classList.remove('show');
+}
+
+/* ─── ランキング描画 ────────────────────────── */
+function renderRanking(data) {
+  document.getElementById('countLabel').textContent = `${data.length} 名が参加`;
+  const container = document.getElementById('rankingContent');
+
+  if (data.length === 0) {
+    container.innerHTML = '<div class="empty-msg">まだ回答がありません。<br>新人の送信を待ってください。</div>';
+    return;
+  }
+
+  let html = '';
+
+  // Podium (top 3)
+  const top3 = data.slice(0, 3);
+  const order = top3.length >= 3 ? [1, 0, 2] : top3.length === 2 ? [1, 0] : [0];
+
+  html += `<div class="podium-section"><h2>TOP RANKING</h2><div class="podium">`;
+  order.forEach(idx => {
+    if (!top3[idx]) return;
+    const p    = top3[idx];
+    const rank = idx + 1;
+    const cls  = `rank${rank}`;
+    const crown= rank === 1 ? '👑' : rank === 2 ? '🥈' : '🥉';
+    html += `
+      <div class="podium-item ${cls}">
+        <div class="podium-crown">${crown}</div>
+        <div class="podium-card" onclick="toggleDetail('podium-detail-${rank}', this)">
+          <div class="podium-rank">${rank}</div>
+          <div class="podium-name">${esc(p['名前'])}</div>
+          <div class="podium-score">${p['合計スコア']}<span class="pts">点</span></div>
+        </div>
+        <div class="podium-base"></div>
+        <div class="podium-detail" id="podium-detail-${rank}">
+          <div class="detail-label">キャッチコピー</div>
+          <div class="detail-val catchcopy">${esc(p['キャッチコピー'])}</div>
+          <div class="detail-label">動画アイデア</div>
+          <div class="detail-val">${esc(p['動画アイデア']).replace(/\n/g,'<br>')}</div>
+          <div class="detail-label">ターゲット</div>
+          <div class="detail-val">${esc(p['ターゲット'])}</div>
+          ${p['こだわり'] ? `<div class="detail-label">こだわり</div><div class="detail-val">${esc(p['こだわり'])}</div>` : ''}
+          ${p['Geminiコメント'] ? `<div class="ai-comment"><div class="lbl">AI コメント</div><div class="txt">${esc(p['Geminiコメント'])}</div></div>` : ''}
+        </div>
+      </div>`;
+  });
+  html += `</div></div>`;
+
+  // Full list
+  html += `<div class="list-section"><h2>FULL RANKING</h2>`;
+  data.forEach((p, i) => {
+    const rank    = i + 1;
+    const numCls  = rank <= 3 ? `top${rank}` : '';
+    const scores  = [
+      Number(p['キャッチ力'])      || 0,
+      Number(p['ターゲット適合度']) || 0,
+      Number(p['独自性'])           || 0,
+      Number(p['商品魅力'])         || 0,
+      Number(p['バズ可能性'])       || 0,
+    ];
+    const detailId = `detail-card-${rank}`;
+    html += `
+      <div class="rank-card">
+        <div class="rank-header" onclick="toggleDetail('${detailId}', this.querySelector('.rank-toggle'))">
+          <div class="rank-num ${numCls}">${rank}</div>
+          <div class="rank-name">${esc(p['名前'])}</div>
+          <div class="rank-total">${p['合計スコア']}<span class="pts">点</span></div>
+          <div class="rank-toggle">▼</div>
+        </div>
+        <div class="rank-detail" id="${detailId}">
+          <div class="detail-bars">
+            ${CRITERIA.map((c, j) => `
+              <div class="d-bar-row">
+                <div class="d-bar-meta">
+                  <span>${c.label}</span>
+                  <span>${scores[j]}/20</span>
+                </div>
+                <div class="d-bar-track">
+                  <div class="d-bar-fill ${c.color}" style="width:${(scores[j]/20)*100}%"></div>
+                </div>
+              </div>`).join('')}
+          </div>
+          <div class="detail-answer">
+            <div class="detail-row">
+              <div class="detail-label">キャッチコピー</div>
+              <div class="detail-val catchcopy">${esc(p['キャッチコピー'])}</div>
+            </div>
+            <div class="detail-row">
+              <div class="detail-label">動画アイデア</div>
+              <div class="detail-val">${esc(p['動画アイデア']).replace(/\n/g,'<br>')}</div>
+            </div>
+            <div class="detail-row">
+              <div class="detail-label">ターゲット</div>
+              <div class="detail-val">${esc(p['ターゲット'])}</div>
+            </div>
+            ${p['こだわり'] ? `
+            <div class="detail-row">
+              <div class="detail-label">こだわりポイント</div>
+              <div class="detail-val">${esc(p['こだわり'])}</div>
+            </div>` : ''}
+          </div>
+          ${p['Geminiコメント'] ? `
+          <div class="detail-comment">
+            <div class="lbl">Gemini コメント</div>
+            <div class="txt">${esc(p['Geminiコメント'])}</div>
+          </div>` : ''}
+        </div>
+      </div>`;
+  });
+  html += `</div>`;
+
+  container.innerHTML = html;
+}
+
+/* ─── 詳細トグル ────────────────────────────── */
+function toggleDetail(id, toggleEl) {
+  const detail = document.getElementById(id);
+  if (!detail) return;
+  const isOpen = detail.classList.toggle('show');
+  if (toggleEl) toggleEl.classList.toggle('open', isOpen);
+}
+
+/* ─── XSS対策 ──────────────────────────────── */
+function esc(str) {
+  return String(str || '')
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+</script>
+</body>
+</html>
