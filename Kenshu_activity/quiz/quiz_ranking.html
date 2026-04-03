@@ -44,6 +44,7 @@
   /* Ranking screen */
   .ranking-screen { display: none; }
   .ranking-screen.show { display: block; }
+  .error-screen.show { display: block; }
 
   .ctrl-bar {
     display: flex; align-items: center; gap: 0.7rem;
@@ -103,6 +104,35 @@
   .rank-bar-fill { height: 100%; background: linear-gradient(90deg, #CC0033, #ff6b6b); border-radius: 4px; }
 
   .empty-msg { text-align: center; padding: 3rem 1rem; color: #bbb; font-size: 0.9rem; }
+
+  /* Answer screen */
+  .answer-screen { display: none; max-width: 600px; margin: 1.5rem auto; padding: 0 1rem; }
+  .answer-screen.show { display: block; }
+  .answer-card { background: #fff; border-radius: 12px; padding: 1.5rem; box-shadow: 0 2px 12px rgba(0,0,0,0.08); }
+  .a-badge { display: inline-block; background: #CC0033; color: #fff; font-size: 0.72rem; font-weight: 700; border-radius: 6px; padding: 0.2rem 0.6rem; margin-bottom: 0.7rem; }
+  .a-question { font-size: 1.05rem; font-weight: 900; line-height: 1.5; margin-bottom: 1.2rem; }
+  .a-choices { display: flex; flex-direction: column; gap: 0.8rem; margin-bottom: 1rem; }
+  .a-choice {
+    background: #f5f5f5; border: 2px solid #e0e0e0; border-radius: 10px;
+    padding: 0.8rem 1rem; font-weight: 700; font-size: 0.9rem;
+    display: flex; align-items: center; gap: 0.8rem;
+  }
+  .a-choice.correct { background: #e8f5e9; border-color: #2E7D32; color: #2E7D32; }
+  .a-label { background: #CC0033; color: #fff; border-radius: 6px; padding: 0.1rem 0.5rem; font-size: 1.2rem; min-width: 1.6rem; text-align: center; }
+  .a-choice.correct .a-label { background: #2E7D32; }
+  .a-exp { background: #e8f5e9; border-left: 4px solid #2E7D32; border-radius: 0 8px 8px 0; padding: 0.8rem 1rem; color: #2E7D32; font-size: 0.88rem; font-weight: 700; margin-bottom: 1rem; }
+  .a-next-btn { width: 100%; background: #CC0033; border: none; border-radius: 10px; padding: 0.9rem; color: #fff; font-size: 1rem; font-weight: 700; cursor: pointer; }
+  .a-progress { font-size: 0.78rem; color: #bbb; text-align: right; margin-bottom: 0.5rem; }
+  .a-img { width: 120px; height: auto; border-radius: 8px; border: 1px solid #eee; margin-left: auto; }
+  .a-final-choices { display: flex; flex-wrap: wrap; gap: 0.8rem; margin-bottom: 1rem; }
+  .a-final-choice { flex: 1 1 calc(33% - 0.8rem); border: 2px solid #e0e0e0; border-radius: 10px; overflow: hidden; text-align: center; }
+  .a-final-choice.correct { border-color: #2E7D32; }
+  .a-final-choice img { width: 100%; height: 120px; object-fit: cover; }
+  .a-final-label { padding: 0.3rem; font-size: 0.8rem; font-weight: 700; background: #f5f5f5; }
+  .a-final-choice.correct .a-final-label { background: #e8f5e9; color: #2E7D32; }
+  .a-profile { display: flex; align-items: center; gap: 12px; margin-bottom: 0.8rem; }
+  .a-profile-img { width: 60px; height: 60px; object-fit: cover; border-radius: 50%; border: 2px solid #eee; }
+  .a-profile-name { font-weight: 900; font-size: 0.9rem; }
 </style>
 </head>
 <body>
@@ -128,6 +158,11 @@
   </div>
 </div>
 
+<div class="answer-screen" id="answerScreen">
+  <div class="a-progress" id="answerProgress"></div>
+  <div id="answerContainer"></div>
+</div>
+
 <div class="ranking-screen" id="rankingScreen">
   <div class="ctrl-bar">
     <span class="count" id="countLabel"></span>
@@ -137,11 +172,57 @@
 </div>
 
 <script>
+const gununImg = "images/ガンウンさん.png";
+const childrenImg = "images/あんり、りおん.jpg";
+const yonedaImg = "images/米田さん.png";
+const sarutaniImg = "images/猿谷さん.png";
+
+const questions = [
+  { q: "ネットショップは、昼間よりも「夜」の方が売れやすい。○か✕か？", choices: ["○", "✕"], correct: 0, exp: "21時〜23時頃がゴールデンタイムです。" },
+  { q: "同じ商品でも画像やページのデザインを変えるだけで売り上げが変わることがある。○か✕か？", choices: ["○", "✕"], correct: 0, exp: "写真1枚で劇的に変わるのがECの醍醐味です。" },
+  { q: "ネットショップは、一度ページを作ってしまえば、あとは何もしなくても自然に売れ続ける。○か✕か？", choices: ["○", "✕"], correct: 1, exp: "日々の工夫が重要です。" },
+  { q: "ECモール（Amazonや楽天）に出品するとき、売上の何%くらいが手数料としてかかるでしょうか？", choices: ["5~10%", "10~15%", "15~20%"], correct: 1, exp: "だいたい10〜15%程度です。" },
+  { q: "ネットショップにおいて、お客様に魅力を伝えるには「文章」が最も重要である。○か✕か？", choices: ["○", "✕"], correct: 1, exp: "最初は「写真」が重要です。" },
+  {
+    q: "【出身大学】米田さんと猿谷さんの出身大学の正しい組み合わせは？",
+    showProfiles: true,
+    choices: [
+      "米田：東洋大学文学部哲学科 猿谷：日本大学法学部経営法学科",
+      "米田：東洋大学経済学部総合政策学科 猿谷：東洋大学経済学部総合政策学科",
+      "米田：専修大学文学部日本文学文化学科 猿谷：東洋大学社会学部社会学科",
+      "米田：東洋大学法学部企業法学科 猿谷：東洋大学法学部企業法学科",
+      "米田：日本大学文理学部社会学科 猿谷：日本大学文理学部社会学科",
+      "米田：東洋大学社会学部社会学科 猿谷：専修大学文学部日本文学文化学科"
+    ],
+    correct: 4,
+    exp: "日本大学、文理学部社会学科！最強のホットラインです。"
+  },
+  { q: "【経歴】李 康熊さんのこれまでの経歴に含まれないものはどれ？", sideImg: gununImg, choices: ["ゼビオ韓国店", "結婚式のカメラマン", "韓国チキン屋（NENE CHICKEN）の運営", "韓国語と英語の通訳"], correct: 2, exp: "チキン屋の運営は経歴に含まれません。" },
+  { q: "【語学】李 康熊さんが話すことができる言語の組み合わせはどれ？", sideImg: gununImg, choices: ["韓国語、中国語、英語", "英語、中国語、台湾語", "韓国語、フランス語、英語", "英語、中国語、フランス語"], correct: 0, exp: "驚異の4か国語マスターです。" },
+  { q: "【家族構成】猿谷さんのお子さんの名前、正しい組み合わせは？", sideImg: childrenImg, choices: ["あんり、りおん", "あんず、りお", "あん、かずと", "あかり、かずき"], correct: 0, exp: "あんりちゃん、りおんくんです！" },
+  {
+    q: "【最終問題】伊藤さんの日焼け具合を正しく表しているのはどれ？",
+    isFinal: true,
+    choices: [
+      { id: "A", path: "images/伊藤A.png" },
+      { id: "B", path: "images/伊藤B.png" },
+      { id: "C", path: "images/伊藤E.png" },
+      { id: "D", path: "images/伊藤D.png" },
+      { id: "E", path: "images/伊藤C.png" }
+    ],
+    correct: 1,
+    exp: "夏の風物詩ですね。伊藤さんが黒くなっていくのを見ると夏が来たな～としみじみします。"
+  }
+];
+
+let currentAnswer = 0;
+let rankingData = [];
+
 function showOnly(id) {
-  ['loadingScreen','errorScreen','rankingScreen'].forEach(s => {
+  ['loadingScreen','errorScreen','answerScreen','rankingScreen'].forEach(s => {
     const el = document.getElementById(s);
     if (s === 'loadingScreen') el.classList.toggle('show', s === id);
-    else el.style.display = s === id ? 'block' : 'none';
+    else el.classList.toggle('show', s === id);
   });
 }
 
@@ -169,13 +250,68 @@ function loadData() {
       showOnly('errorScreen');
       return;
     }
-    renderRanking(Array.isArray(data) ? data : []);
-    showOnly('rankingScreen');
+    rankingData = Array.isArray(data) ? data : [];
+    currentAnswer = 0;
+    showOnly('answerScreen');
+    showAnswer(0);
   };
 
   script.onerror = () => { cleanup(); document.getElementById('errorMsg').innerHTML = '<strong>⚠️ 読み込みに失敗しました</strong>'; showOnly('errorScreen'); };
   script.src = APPS_SCRIPT_URL + '?action=quiz_ranking&callback=' + cb;
   document.head.appendChild(script);
+}
+
+function showAnswer(idx) {
+  const q = questions[idx];
+  const isLast = idx === questions.length - 1;
+  document.getElementById('answerProgress').textContent = `${idx + 1} / ${questions.length}`;
+
+  let profileHTML = '';
+  if (q.showProfiles) {
+    profileHTML = `
+      <div style="margin-bottom:1rem;">
+        <div class="a-profile"><img src="${yonedaImg}" class="a-profile-img"><div class="a-profile-name">部長：米田 栄一</div></div>
+        <div class="a-profile"><img src="${sarutaniImg}" class="a-profile-img"><div class="a-profile-name">課長代理：猿谷 ゆい</div></div>
+      </div>`;
+  }
+
+  let choicesHTML = '';
+  if (q.isFinal) {
+    choicesHTML = `<div class="a-final-choices">` + q.choices.map((c, i) => `
+      <div class="a-final-choice ${i === q.correct ? 'correct' : ''}">
+        <img src="${c.path}">
+        <div class="a-final-label">${c.id}${i === q.correct ? ' ✓' : ''}</div>
+      </div>`).join('') + `</div>`;
+  } else {
+    const imgTag = q.sideImg ? `<img src="${q.sideImg}" class="a-img">` : '';
+    choicesHTML = `<div style="display:flex;gap:12px;align-items:flex-start;margin-bottom:1rem;">
+      <div class="a-choices" style="flex:1;">` +
+      q.choices.map((c, i) => `
+        <div class="a-choice ${i === q.correct ? 'correct' : ''}">
+          <span class="a-label">${['A','B','C','D','E','F'][i]}</span>${c}${i === q.correct ? ' ✓' : ''}
+        </div>`).join('') +
+      `</div>${imgTag}</div>`;
+  }
+
+  document.getElementById('answerContainer').innerHTML = `
+    <div class="answer-card">
+      <div class="a-badge">Q${idx + 1}</div>
+      ${profileHTML}
+      <div class="a-question">${q.q}</div>
+      ${choicesHTML}
+      <div class="a-exp">💡 ${q.exp}</div>
+      <button class="a-next-btn" onclick="nextAnswer()">${isLast ? '🏆 ランキングを見る' : '次の問題へ →'}</button>
+    </div>`;
+}
+
+function nextAnswer() {
+  currentAnswer++;
+  if (currentAnswer < questions.length) {
+    showAnswer(currentAnswer);
+  } else {
+    renderRanking(rankingData);
+    showOnly('rankingScreen');
+  }
 }
 
 function renderRanking(data) {

@@ -155,8 +155,7 @@
     margin-left: auto;
   }
 
-  .choice-btn.correct { background: #e8f5e9; border-color: #2E7D32; color: #2E7D32; }
-  .choice-btn.wrong { background: #ffebee; border-color: #CC0033; color: #CC0033; }
+  .choice-btn.selected { background: #fff3cd; border-color: #f0a500; color: #a06000; box-shadow: 0 0 0 3px rgba(240,165,0,0.2); }
 
   .feedback {
     border-radius: 10px;
@@ -257,7 +256,8 @@ const questions = [
   { q: "【語学】李 康熊さんが話すことができる言語の組み合わせはどれ？", sideImg: gununImg, choices: ["韓国語、中国語、英語", "英語、中国語、台湾語", "韓国語、フランス語、英語", "英語、中国語、フランス語"], correct: 0, exp: "驚異の4か国語マスターです。" },
   { q: "【家族構成】猿谷さんのお子さんの名前、正しい組み合わせは？", sideImg: childrenImg, choices: ["あんり、りおん", "あんず、りお", "あん、かずと", "あかり、かずき"], correct: 0, exp: "あんりちゃん、りおんくんです！" },
   { 
-    q: "【最終問題】伊藤さんの日焼け具合を正しく表しているのはどれ？", 
+    q: "【最終問題】伊藤さんの2025年8月時点の日焼け具合を正しく表しているのはどれ？",
+    hint: "伊藤さんは社会人サッカーチームに所属しているぞ⚽",
     isFinal: true,
     choices: [
       { id: "A", path: "images/伊藤A.png" },
@@ -327,8 +327,8 @@ function showQuestion() {
         <div class="question-text">${q.q}</div>
         ${imgTag}
       </div>
+      ${q.hint ? `<div style="background:#fff8e1;border-left:4px solid #f0a500;border-radius:0 8px 8px 0;padding:0.6rem 0.9rem;margin-bottom:1rem;font-size:0.85rem;color:#a06000;font-weight:700;">${q.hint}</div>` : ''}
       <div class="choices" id="choiceContainer">${choicesHTML}</div>
-      <div class="feedback" id="feedback"></div>
       <button class="next-btn" id="nextBtn" onclick="nextQuestion()">次へ進む</button>
     </div>
   `;
@@ -337,21 +337,10 @@ function showQuestion() {
 function checkAnswer(idx) {
   const q = questions[currentQ];
   const btns = document.querySelectorAll('.choice-btn');
-  const fb = document.getElementById('feedback');
-  
-  if (idx === q.correct) {
-    score++;
-    btns[idx].classList.add('correct');
-    fb.innerHTML = "✅ 正解！ " + q.exp;
-    fb.className = "feedback is-correct";
-  } else {
-    btns[idx].classList.add('wrong');
-    btns[q.correct].classList.add('correct');
-    fb.innerHTML = "❌ 不正解... 正解は " + (q.isFinal ? q.choices[q.correct].id : ['A','B','C','D','E'][q.correct]) + "<br>" + q.exp;
-    fb.className = "feedback is-wrong";
-  }
-  
-  fb.style.display = 'block';
+
+  if (idx === q.correct) score++;
+  btns[idx].classList.add('selected');
+
   document.getElementById('nextBtn').style.display = 'block';
   document.getElementById('choiceContainer').style.pointerEvents = 'none';
 }
